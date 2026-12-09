@@ -1,6 +1,6 @@
 # Kurulum – Videolar ve Dokümanlar
 
-Indoor ve outdoor için **ortak**. Sitede "Kurulum (Video & Doküman)" sekmesinde görünür.
+Indoor ve outdoor için **ortak**. Sitede "Kurulum & Programlar" sekmesinde görünür.
 
 **Doküman (PDF vb.) eklemek:** Bu klasörde **Add file → Upload files** → dosyayı sürükleyin → **Commit changes**. Tek dosya en fazla 25 MB.
 
