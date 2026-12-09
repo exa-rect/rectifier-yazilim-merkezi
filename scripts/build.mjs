@@ -239,6 +239,14 @@ async function main() {
         tarih: yerelTarih(zaman), tur: (ad.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase(),
       });
     }
+    // 25 MB'tan büyük dosyalar GitHub Releases'te durur; program.json "harici" listesiyle karta eklenir.
+    for (const h of Array.isArray(bilgi.harici) ? bilgi.harici : []) {
+      if (!h || !/^https:\/\//.test(h.url || '') || !h.ad) { hatalar.push(`araclar/${aracId}/program.json: "harici" satırında "ad" ve https ile başlayan "url" olmalı.`); continue; }
+      dosyalar.push({
+        ad: String(h.ad), boyut: Number(h.boyut) || 0, sha256: String(h.sha256 || ''), yol: h.url,
+        tarih: h.tarih || '', tur: (String(h.ad).match(/\.([^.]+)$/) || [, ''])[1].toLowerCase(), harici: true,
+      });
+    }
     kurulum.araclar.push({
       id: aracId, ad: bilgi.ad || aracId, aciklama: bilgi.aciklama || '', uretici: bilgi.uretici || '',
       kapsam: bilgi.kapsam || '', kurulum: Array.isArray(bilgi.kurulum) ? bilgi.kurulum.map(String) : [],
