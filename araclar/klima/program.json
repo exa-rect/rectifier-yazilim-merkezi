@@ -1,8 +1,20 @@
 {
   "ad": "Klima Arayüz Programı",
-  "aciklama": "Kabin kliması ayarları için bilgisayar programı",
+  "aciklama": "SmartVDF BCO Portable 2.14.0 · kabin kliması ayarları için bilgisayar programı",
   "uretici": "",
   "kapsam": "",
-  "kurulum": [],
+  "kurulum": [
+    "Dosyayı indirin ve WinRAR veya 7-Zip ile bir klasöre açın.",
+    "Program portable: kurulum gerekmez, klasördeki programı doğrudan çalıştırın."
+  ],
+  "harici": [
+    {
+      "ad": "SmartVDF_BCO_Portable_2_14_0.rar",
+      "url": "https://github.com/exa-rect/rectifier-yazilim-merkezi/releases/download/klima-smartvdf-2.14.0/SmartVDF_BCO_Portable_2_14_0.rar",
+      "boyut": 105668562,
+      "sha256": "be07a9c3e0b92030d98557c7a6e0d5baa390169a4cafb83d3b4c7b68d1b1ef65",
+      "tarih": "2026-12-09"
+    }
+  ],
   "sira": 1
 }
