@@ -215,6 +215,37 @@ async function main() {
       tarih: yerelTarih(zaman), tur: (ad.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase(),
     });
   }
+  // Saha programları: güncellenmeyen, sürüm takibi olmayan yardımcı programlar (örn. klima arayüz programı).
+  // araclar/<program>/ içine yüklenen her dosya listelenir; program.json başlık/açıklama/adımları verir.
+  const ARACLAR = path.join(KOK, 'araclar');
+  kurulum.araclar = [];
+  for (const aracId of await klasorler(ARACLAR)) {
+    const aDir = path.join(ARACLAR, aracId);
+    if (!kimlikGecerli(aracId)) hatalar.push(`araclar/${aracId}: klasör adı küçük harf, rakam ve tire olmalı (örn. klima).`);
+    const bilgi = (await jsonOku(path.join(aDir, 'program.json'), false)) || {};
+    const adlar = (await readdir(aDir, { withFileTypes: true }))
+      .filter((f) => f.isFile() && !f.name.startsWith('.') && !/^(readme\.md|program\.json)$/i.test(f.name))
+      .map((f) => f.name).sort((a, b) => a.localeCompare(b, 'tr'));
+    const dosyalar = [];
+    for (const ad of adlar) {
+      const kaynak = path.join(aDir, ad);
+      const { size } = await stat(kaynak);
+      if (size > MAX_BOYUT) { hatalar.push(`araclar/${aracId}/${ad}: ${(size / 1048576).toFixed(1)} MiB, sınır 25 MiB. Dosyayı .zip/.7z ile sıkıştırıp parçalara bölün.`); continue; }
+      const zaman = await yuklemeZamani(kaynak);
+      await mkdir(path.join(CIKTI, 'araclar', aracId), { recursive: true });
+      await copyFile(kaynak, path.join(CIKTI, 'araclar', aracId, ad));
+      dosyalar.push({
+        ad, boyut: size, sha256: await sha256(kaynak), yol: `araclar/${aracId}/${encodeURIComponent(ad)}`,
+        tarih: yerelTarih(zaman), tur: (ad.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase(),
+      });
+    }
+    kurulum.araclar.push({
+      id: aracId, ad: bilgi.ad || aracId, aciklama: bilgi.aciklama || '', uretici: bilgi.uretici || '',
+      kapsam: bilgi.kapsam || '', kurulum: Array.isArray(bilgi.kurulum) ? bilgi.kurulum.map(String) : [],
+      sira: bilgi.sira ?? 99, dosyalar,
+    });
+  }
+  kurulum.araclar.sort((a, b) => a.sira - b.sira || a.ad.localeCompare(b.ad, 'tr'));
   manifest.kurulum = kurulum;
 
   if (hatalar.length) return bitir();
@@ -239,7 +270,7 @@ function bitir(manifest) {
     console.log(`${u.ad}`);
     for (const k of u.kategoriler) console.log(`  ${k.ad.padEnd(32)} son kararlı: ${k.son || '-'}  (${k.surumler.length} sürüm)`);
   }
-  console.log(`Kurulum: ${manifest.kurulum.videolar.length} video, ${manifest.kurulum.dokumanlar.length} doküman`);
+  console.log(`Kurulum: ${manifest.kurulum.araclar.length} saha programı, ${manifest.kurulum.videolar.length} video, ${manifest.kurulum.dokumanlar.length} doküman`);
   console.log(`\nSite hazır: ${goreli(CIKTI)}/`);
 }
 
