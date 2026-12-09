@@ -134,6 +134,11 @@ nav.tabs button.kurulum-tab { margin-left: 6px; }
 .dok .fname { grid-column: 1; }
 .dok .fmeta { grid-column: 1 / -1; }
 .dok .araclar { grid-row: 1; grid-column: 2; flex-wrap: nowrap; }
+.card.arac { border-top: 3px solid var(--accent); }
+.card.arac.vurgu { box-shadow: 0 0 0 2px var(--accent); }
+.arac-etiket { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pill.sabit-surum { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+.arac-not { margin: 0; font-size: 13.5px; }
 .bos { color: var(--muted); font-size: 13.5px; margin: 0; }
 .bos code { font: 12.5px var(--font-mono); background: var(--bg); padding: 1px 5px; border-radius: 4px; }
 @media (max-width: 420px) { .wrap { padding: 0 16px; } h1 { font-size: 22px; } .stamp { text-align: left; } }
@@ -313,10 +318,38 @@ nav.tabs button.kurulum-tab { margin-left: 6px; }
     ]);
   }
 
-  function kurulumGoster() {
+  function aracKarti(a) {
+    var body = el('div', { class: 'card-body' });
+    var etiketler = [el('span', { class: 'pill sabit-surum', text: 'Sabit sürüm · güncellenmez' })];
+    if (a.kapsam) etiketler.push(el('span', { class: 'date', text: a.kapsam }));
+    body.appendChild(el('div', { class: 'arac-etiket' }, etiketler));
+    if (a.uretici) body.appendChild(el('p', { class: 'arac-not' }, ['Üretici: ', el('b', { text: a.uretici })]));
+    if (a.dosyalar.length) {
+      a.dosyalar.forEach(function (d) {
+        var satir = dosyaSatiri(d);
+        if (/^(pdf|png|jpe?g)$/.test(d.tur)) satir.querySelector('.fmeta').appendChild(el('a', { class: 'btn ghost', href: d.yol, target: '_blank', rel: 'noopener', text: 'Aç' }));
+        body.appendChild(satir);
+      });
+    } else {
+      body.appendChild(el('div', { class: 'banner none', text: 'Program henüz yüklenmedi.' }));
+    }
+    if (a.kurulum.length) {
+      body.appendChild(el('details', { class: 'steps' }, [
+        el('summary', { text: 'Nasıl kullanılır' }),
+        el('ol', null, a.kurulum.map(function (s) { return el('li', { text: s }); }))
+      ]));
+    }
+    return el('section', { class: 'card arac', id: 'arac-' + a.id }, [
+      el('div', { class: 'card-head' }, [el('div', null, [el('h2', { text: a.ad }), a.aciklama ? el('p', { text: a.aciklama }) : null])]),
+      body
+    ]);
+  }
+
+  function kurulumGoster(odak) {
     var k = manifest.kurulum || { videolar: [], dokumanlar: [] };
     var grid = document.getElementById('grid');
     grid.textContent = '';
+    (k.araclar || []).forEach(function (a) { grid.appendChild(aracKarti(a)); });
     var dokBody = el('div', { class: 'card-body' });
     if (k.dokumanlar.length) {
       k.dokumanlar.forEach(function (d) {
@@ -335,6 +368,10 @@ nav.tabs button.kurulum-tab { margin-left: 6px; }
       el('div', { class: 'card-head' }, [el('div', null, [el('h2', { text: 'Dokümanlar' }), el('p', { text: 'Kurulum kılavuzları ve teknik dokümanlar' })])]),
       dokBody
     ]));
+    if (odak) {
+      var hedef = document.getElementById('arac-' + odak);
+      if (hedef) { hedef.classList.add('vurgu'); hedef.scrollIntoView({ block: 'start' }); }
+    }
     if (!k.videolar.length) {
       grid.appendChild(el('section', { class: 'card' }, [
         el('div', { class: 'card-head' }, [el('div', null, [el('h2', { text: 'Kurulum Videoları' })])]),
@@ -356,15 +393,19 @@ nav.tabs button.kurulum-tab { margin-left: 6px; }
     });
   }
 
+  function aracVar(id) {
+    return !!(manifest.kurulum && (manifest.kurulum.araclar || []).some(function (a) { return a.id === id; }));
+  }
+
   function goster(urunId) {
-    if (urunId === 'kurulum' && manifest.kurulum) {
+    if ((urunId === 'kurulum' || aracVar(urunId)) && manifest.kurulum) {
       Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) {
         b.setAttribute('aria-selected', b.dataset.id === 'kurulum' ? 'true' : 'false');
       });
       var ua0 = document.getElementById('urunAciklama');
       if (!ua0) { ua0 = el('span', { class: 'urun-aciklama', id: 'urunAciklama' }); document.getElementById('tabs').appendChild(ua0); }
-      ua0.textContent = 'Indoor ve outdoor için ortak kurulum videoları ve dokümanlar.';
-      kurulumGoster();
+      ua0.textContent = 'Indoor ve outdoor için ortak: saha programları, kurulum videoları ve dokümanlar.';
+      kurulumGoster(urunId === 'kurulum' ? null : urunId);
       try { localStorage.setItem('urun', 'kurulum'); } catch (e) {}
       return;
     }
@@ -406,7 +447,7 @@ nav.tabs button.kurulum-tab { margin-left: 6px; }
       tabs.appendChild(b);
     });
     if (m.kurulum) {
-      var kb = el('button', { type: 'button', role: 'tab', 'data-id': 'kurulum', class: 'kurulum-tab', text: 'Kurulum (Video & Doküman)' });
+      var kb = el('button', { type: 'button', role: 'tab', 'data-id': 'kurulum', class: 'kurulum-tab', text: 'Kurulum & Programlar' });
       kb.addEventListener('click', function () { location.hash = 'kurulum'; });
       tabs.appendChild(kb);
     }
